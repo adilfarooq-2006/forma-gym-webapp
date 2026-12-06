@@ -163,12 +163,36 @@ export class MongoMembersRepo implements IMembersRepo {
     const db = await getMongoDb();
     const personOid = toObjectId(id, 'memberId');
 
-    const existing = await db.collection('persons').findOne({
-      _id: personOid,
-      member_profile: { $exists: true, $ne: null },
-    });
-    if (!existing) {
+    const existing = await db
+      .collection<{
+        member_profile?: { membership_status: string } | null;
+      }>('persons')
+      .findOne({
+        _id: personOid,
+        member_profile: { $exists: true, $ne: null },
+      });
+    if (!existing || !existing.member_profile) {
       throw new AppError(404, 'MEMBER_NOT_FOUND', `Member ${id} not found.`);
+    }
+
+    const currentStatus = existing.member_profile.membership_status;
+    if (currentStatus === 'FROZEN' || currentStatus === 'EXPIRED') {
+      const hasOtherFields =
+        input.fullName !== undefined ||
+        input.email !== undefined ||
+        input.cnic !== undefined ||
+        input.dateOfBirth !== undefined ||
+        input.phones !== undefined ||
+        input.planId !== undefined ||
+        input.joinDate !== undefined ||
+        input.lockerId !== undefined;
+      if (hasOtherFields) {
+        throw new AppError(
+          409,
+          'MEMBER_LOCKED',
+          `Member is ${currentStatus}: profile details cannot be edited. Only membershipStatus can be changed.`
+        );
+      }
     }
 
     const setFields: Record<string, unknown> = {};

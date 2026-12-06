@@ -97,9 +97,35 @@ export default function MembersPage() {
     [lockers, editing]
   );
 
+  const isProfileLocked =
+    editing !== null &&
+    (editing.membershipStatus === "FROZEN" ||
+      editing.membershipStatus === "EXPIRED");
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
+
+    if (isProfileLocked && editing) {
+      setSubmitting(true);
+      const res = await apiClient<MemberDTO>(dbMode, `/members/${editing.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ membershipStatus }),
+      });
+      setSubmitting(false);
+
+      if (!res.success) {
+        setFormError(res.error?.message || "Failed to update member status.");
+        return;
+      }
+
+      setOpen(false);
+      setEditing(null);
+      await membersRes.refresh();
+      showToast(`Updated ${res.data?.fullName ?? "member"} status to ${membershipStatus}`);
+      return;
+    }
+
     const cleanedPhones = phones.map((p) => p.trim()).filter(Boolean);
     if (cleanedPhones.length === 0) {
       setFormError("At least one phone number is required.");
@@ -378,6 +404,13 @@ export default function MembersPage() {
               </div>
             )}
 
+            {isProfileLocked && (
+              <div className="alert-warn" role="status" data-testid="member-locked-banner">
+                This member is currently <strong>{editing?.membershipStatus}</strong>. Profile
+                fields are frozen and cannot be edited — only membership status can be changed.
+              </div>
+            )}
+
             <div className="modal-grid">
               <div className="form-control">
                 <label htmlFor="m-fullName">Full name</label>
@@ -386,6 +419,7 @@ export default function MembersPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
+                  disabled={isProfileLocked}
                   placeholder="Ayesha Khan"
                 />
               </div>
@@ -397,6 +431,7 @@ export default function MembersPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  disabled={isProfileLocked}
                   placeholder="ayesha@example.com"
                 />
               </div>
@@ -407,6 +442,7 @@ export default function MembersPage() {
                   value={cnic}
                   onChange={(e) => setCnic(e.target.value)}
                   required
+                  disabled={isProfileLocked}
                   pattern="\d{5}-\d{7}-\d"
                   placeholder="35202-1234567-1"
                 />
@@ -419,6 +455,7 @@ export default function MembersPage() {
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
                   required
+                  disabled={isProfileLocked}
                 />
               </div>
             </div>
@@ -436,8 +473,9 @@ export default function MembersPage() {
                     }
                     placeholder="+92-300-1234567"
                     required={idx === 0}
+                    disabled={isProfileLocked}
                   />
-                  {phones.length > 1 && (
+                  {phones.length > 1 && !isProfileLocked && (
                     <button
                       type="button"
                       className="button light"
@@ -450,13 +488,15 @@ export default function MembersPage() {
                   )}
                 </div>
               ))}
-              <button
-                type="button"
-                className="button light"
-                onClick={() => setPhones((prev) => [...prev, ""])}
-              >
-                ＋ Add phone
-              </button>
+              {!isProfileLocked && (
+                <button
+                  type="button"
+                  className="button light"
+                  onClick={() => setPhones((prev) => [...prev, ""])}
+                >
+                  ＋ Add phone
+                </button>
+              )}
             </div>
 
             <div className="modal-grid">
@@ -467,6 +507,7 @@ export default function MembersPage() {
                   value={planId}
                   onChange={(e) => setPlanId(e.target.value)}
                   required
+                  disabled={isProfileLocked}
                 >
                   {plans.map((pl) => (
                     <option key={pl.id} value={pl.id}>
@@ -497,6 +538,7 @@ export default function MembersPage() {
                   id="m-locker"
                   value={lockerId}
                   onChange={(e) => setLockerId(e.target.value)}
+                  disabled={isProfileLocked}
                 >
                   <option value="">No locker</option>
                   {availableLockers.map((l) => (

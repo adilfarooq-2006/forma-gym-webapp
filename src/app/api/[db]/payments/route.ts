@@ -21,8 +21,19 @@ export async function GET(
     const auth = await requireAuth(request, engine);
     if (auth.errorResponse) return auth.errorResponse;
 
+    const monthParam = request.nextUrl.searchParams.get('month');
+    const yearParam = request.nextUrl.searchParams.get('year');
+    const statusParam = request.nextUrl.searchParams.get('status') ?? undefined;
+
+    const month = monthParam ? Number(monthParam) : undefined;
+    const year = yearParam ? Number(yearParam) : undefined;
+
     const start = performance.now();
-    const payments = await getRepositories(engine).payments.listPayments();
+    const payments = await getRepositories(engine).payments.listPayments({
+      month: month && !Number.isNaN(month) ? month : undefined,
+      year: year && !Number.isNaN(year) ? year : undefined,
+      status: statusParam,
+    });
     return jsonOk(engine, payments, {
       executionMs: Math.max(1, Math.round(performance.now() - start)),
     });

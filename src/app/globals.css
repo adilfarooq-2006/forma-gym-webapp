@@ -12,6 +12,8 @@
 .button.danger:hover{background:#912018}
 .button:disabled{opacity:.6;cursor:not-allowed}
 .form-control textarea{border:1px solid var(--line);border-radius:8px;padding:11px;background:white;font:inherit;resize:vertical}
+.form-control input:disabled,.form-control select:disabled,.form-control textarea:disabled{background:#f3f5f4;color:#6d7972;cursor:not-allowed;opacity:.85}
+.alert-warn{padding:12px 14px;border-radius:10px;background:#fff8e6;border:1px solid #f5dfa8;color:#8a5600;font-size:12px;margin-bottom:14px}
 .alert-error{padding:12px 14px;border-radius:10px;background:#fdecec;border:1px solid #f7c7c4;color:#912018;font-size:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .alert-success{padding:12px 14px;border-radius:10px;background:#eaf6ed;border:1px solid #bfe3c9;color:#145a38;font-size:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .toast-banner{position:fixed;bottom:22px;right:22px;background:#123d2d;color:white;padding:13px 18px;border-radius:10px;z-index:20;font-size:12px;box-shadow:0 12px 28px rgba(18,61,45,.25)}

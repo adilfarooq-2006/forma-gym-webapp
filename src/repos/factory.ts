@@ -8,7 +8,6 @@ import { SqlLockersRepo } from '@/repos/sql/lockers.sql.repo';
 import { SqlAttendanceRepo } from '@/repos/sql/attendance.sql.repo';
 import { SqlClassesRepo } from '@/repos/sql/classes.sql.repo';
 import { SqlPaymentsRepo } from '@/repos/sql/payments.sql.repo';
-import { SqlQueriesRepo } from '@/repos/sql/queries.sql.repo';
 import { MongoAuthRepo } from '@/repos/mongo/auth.mongo.repo';
 import { MongoMembersRepo } from '@/repos/mongo/members.mongo.repo';
 import { MongoStaffRepo } from '@/repos/mongo/staff.mongo.repo';
@@ -17,7 +16,6 @@ import { MongoLockersRepo } from '@/repos/mongo/lockers.mongo.repo';
 import { MongoAttendanceRepo } from '@/repos/mongo/attendance.mongo.repo';
 import { MongoClassesRepo } from '@/repos/mongo/classes.mongo.repo';
 import { MongoPaymentsRepo } from '@/repos/mongo/payments.mongo.repo';
-import { MongoQueriesRepo } from '@/repos/mongo/queries.mongo.repo';
 
 const sqlRepos: IGymRepositories = {
   auth: new SqlAuthRepo(),
@@ -28,7 +26,6 @@ const sqlRepos: IGymRepositories = {
   attendance: new SqlAttendanceRepo(),
   classes: new SqlClassesRepo(),
   payments: new SqlPaymentsRepo(),
-  queries: new SqlQueriesRepo(),
 };
 
 const mongoRepos: IGymRepositories = {
@@ -40,7 +37,6 @@ const mongoRepos: IGymRepositories = {
   attendance: new MongoAttendanceRepo(),
   classes: new MongoClassesRepo(),
   payments: new MongoPaymentsRepo(),
-  queries: new MongoQueriesRepo(),
 };
 
 export function getRepositories(engine: DbEngine): IGymRepositories {

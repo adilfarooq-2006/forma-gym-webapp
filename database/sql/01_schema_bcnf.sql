@@ -171,10 +171,14 @@ CREATE TABLE IF NOT EXISTS payments (
     payment_id      SERIAL PRIMARY KEY,
     payer_id        INT NOT NULL REFERENCES payers(payer_id) ON DELETE CASCADE,
     plan_id         INT NOT NULL REFERENCES membership_plans(plan_id) ON DELETE RESTRICT,
+    billing_month   INT NOT NULL CHECK (billing_month BETWEEN 1 AND 12),
+    billing_year    INT NOT NULL CHECK (billing_year BETWEEN 2000 AND 2100),
     amount          NUMERIC(10, 2) NOT NULL CHECK (amount > 0),
     payment_date    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    payment_method  VARCHAR(20) NOT NULL CHECK (payment_method IN ('CASH', 'CARD', 'BANK_TRANSFER', 'RAAST')),
-    status          VARCHAR(15) NOT NULL CHECK (status IN ('PAID', 'PENDING', 'REFUNDED'))
+    payment_method  VARCHAR(20) CHECK (payment_method IS NULL OR payment_method IN ('CASH', 'CARD', 'BANK_TRANSFER', 'RAAST')),
+    status          VARCHAR(15) NOT NULL CHECK (status IN ('PAID', 'UNPAID')),
+    CHECK (status = 'UNPAID' OR payment_method IS NOT NULL),
+    UNIQUE (payer_id, billing_month, billing_year)
 );
 
 -- 18. 1:1 with Staff: user_accounts for JWT authentication

@@ -174,12 +174,32 @@ export class SqlMembersRepo implements IMembersRepo {
     const personId = parsePgIntId(id, 'memberId');
 
     await withPgTransaction(async (client) => {
-      const existing = await client.query(
-        'SELECT 1 FROM members WHERE person_id = $1',
+      const existing = await client.query<{ membership_status: string }>(
+        'SELECT membership_status FROM members WHERE person_id = $1',
         [personId]
       );
-      if (existing.rowCount === 0) {
+      if (!existing.rows[0]) {
         throw new AppError(404, 'MEMBER_NOT_FOUND', `Member ${id} not found.`);
+      }
+
+      const currentStatus = existing.rows[0].membership_status;
+      if (currentStatus === 'FROZEN' || currentStatus === 'EXPIRED') {
+        const hasOtherFields =
+          input.fullName !== undefined ||
+          input.email !== undefined ||
+          input.cnic !== undefined ||
+          input.dateOfBirth !== undefined ||
+          input.phones !== undefined ||
+          input.planId !== undefined ||
+          input.joinDate !== undefined ||
+          input.lockerId !== undefined;
+        if (hasOtherFields) {
+          throw new AppError(
+            409,
+            'MEMBER_LOCKED',
+            `Member is ${currentStatus}: profile details cannot be edited. Only membershipStatus can be changed.`
+          );
+        }
       }
 
       const personSets: string[] = [];

@@ -5,7 +5,7 @@ import type {
   CorporateSponsorDTO,
   DashboardSummaryDTO,
   EngineHealthDTO,
-  LabQueryResultDTO,
+  GenerateMonthlyFeesResultDTO,
   LockerDTO,
   MemberDTO,
   MembershipPlanDTO,
@@ -25,6 +25,7 @@ import type { CreateMemberInput, UpdateMemberInput } from '@/lib/validators/memb
 import type {
   CreatePaymentInput,
   CreateSponsorInput,
+  GenerateMonthlyFeesInput,
   UpdatePaymentInput,
   UpdateSponsorInput,
 } from '@/lib/validators/payment.schema';
@@ -103,15 +104,16 @@ export interface IPaymentsRepo {
   createSponsor(input: CreateSponsorInput): Promise<CorporateSponsorDTO>;
   updateSponsor(id: string, input: UpdateSponsorInput): Promise<CorporateSponsorDTO>;
   deleteSponsor(id: string): Promise<void>;
-  listPayments(): Promise<PaymentDTO[]>;
+  listPayments(filters?: {
+    month?: number;
+    year?: number;
+    status?: string;
+  }): Promise<PaymentDTO[]>;
   getPaymentById(id: string): Promise<PaymentDTO | null>;
   createPayment(input: CreatePaymentInput): Promise<PaymentDTO>;
+  generateMonthlyFees(input: GenerateMonthlyFeesInput): Promise<GenerateMonthlyFeesResultDTO>;
   updatePayment(id: string, input: UpdatePaymentInput): Promise<PaymentDTO>;
   deletePayment(id: string): Promise<void>;
-}
-
-export interface IQueriesRepo {
-  runLabQuery(queryKey: string): Promise<LabQueryResultDTO>;
 }
 
 export interface IGymRepositories {
@@ -123,5 +125,4 @@ export interface IGymRepositories {
   attendance: IAttendanceRepo;
   classes: IClassesRepo;
   payments: IPaymentsRepo;
-  queries: IQueriesRepo;
 }

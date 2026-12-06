@@ -119,6 +119,8 @@ export interface CorporateSponsorDTO {
 }
 
 export type PayerType = 'MEMBER' | 'CORPORATE_SPONSOR';
+export type PaymentMethod = 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'RAAST';
+export type PaymentStatus = 'PAID' | 'UNPAID';
 
 export interface PaymentDTO {
   id: string;
@@ -129,10 +131,20 @@ export interface PaymentDTO {
   sponsorId?: string | null;
   planId: string;
   planName?: string;
+  billingMonth: number;
+  billingYear: number;
   amount: number;
   paymentDate: string; // ISO 8601
-  paymentMethod: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'RAAST';
-  status: 'PAID' | 'PENDING' | 'REFUNDED';
+  paymentMethod: PaymentMethod | null;
+  status: PaymentStatus;
+}
+
+export interface GenerateMonthlyFeesResultDTO {
+  billingMonth: number;
+  billingYear: number;
+  generatedCount: number;
+  totalAmount: number;
+  payments: PaymentDTO[];
 }
 
 export interface DashboardSummaryDTO {
@@ -144,16 +156,6 @@ export interface DashboardSummaryDTO {
   totalLockers: number;
   totalRevenue: number;
   activeClasses: number;
-}
-
-export interface LabQueryResultDTO {
-  queryKey: string;
-  engine: DbEngine;
-  title: string;
-  englishPrompt: string;
-  rawQuery: string; // Exact SQL or MQL displayed in UI & report
-  rows: Record<string, unknown>[];
-  executionMs: number;
 }
 
 export type AuthRole = 'ADMIN' | 'FACILITY_MANAGER' | 'RECEPTIONIST' | 'TRAINER';

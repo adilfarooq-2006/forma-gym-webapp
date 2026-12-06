@@ -8,7 +8,6 @@ const PROTECTED_PREFIXES = [
   '/classes',
   '/plans-lockers',
   '/payments',
-  '/lab-queries',
 ];
 
 function isProtectedDashboardPath(pathname: string): boolean {

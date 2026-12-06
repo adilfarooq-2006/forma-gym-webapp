@@ -137,16 +137,18 @@
       }
     },
     "payments": {
-      "description": "Payment ledger supporting Union (U) Payer via payer_type + payer_ref_id referencing either persons or corporate_sponsors.",
+      "description": "Payment ledger supporting Union (U) Payer via payer_type + payer_ref_id and compound unique index on (payer_type, payer_ref_id, billing_month, billing_year).",
       "fields": {
         "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
         "payer_type": { "type": "string", "constraints": { "required": true, "enum": ["MEMBER", "CORPORATE_SPONSOR"] } },
         "payer_ref_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "persons._id | corporate_sponsors._id" } },
         "plan_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "membership_plans._id" } },
+        "billing_month": { "type": "int", "constraints": { "required": true, "minValue": 1, "maxValue": 12 } },
+        "billing_year": { "type": "int", "constraints": { "required": true, "minValue": 2000, "maxValue": 2100 } },
         "amount": { "type": "number", "constraints": { "required": true, "minValue": 0.01 } },
         "payment_date": { "type": "date", "constraints": { "required": true } },
-        "payment_method": { "type": "string", "constraints": { "required": true, "enum": ["CASH", "CARD", "BANK_TRANSFER", "RAAST"] } },
-        "status": { "type": "string", "constraints": { "required": true, "enum": ["PAID", "PENDING", "REFUNDED"] } }
+        "payment_method": { "type": "string|null", "constraints": { "required": false, "enum": ["CASH", "CARD", "BANK_TRANSFER", "RAAST", null] } },
+        "status": { "type": "string", "constraints": { "required": true, "enum": ["PAID", "UNPAID"] } }
       }
     },
     "user_accounts": {

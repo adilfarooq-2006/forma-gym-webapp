@@ -4,11 +4,34 @@ import { AppError } from '@/lib/errors';
 import type {
   CreatePaymentInput,
   CreateSponsorInput,
+  GenerateMonthlyFeesInput,
   UpdatePaymentInput,
   UpdateSponsorInput,
 } from '@/lib/validators/payment.schema';
-import type { CorporateSponsorDTO, PayerType, PaymentDTO } from '@/types/gym';
+import type {
+  CorporateSponsorDTO,
+  GenerateMonthlyFeesResultDTO,
+  PayerType,
+  PaymentDTO,
+  PaymentMethod,
+  PaymentStatus,
+} from '@/types/gym';
 import type { IPaymentsRepo } from '@/repos/types';
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 interface SponsorDoc {
   _id: ObjectId;
@@ -23,10 +46,12 @@ interface PaymentAggDoc {
   payer_type: PayerType;
   payer_ref_id: ObjectId;
   plan_id: ObjectId;
+  billing_month: number;
+  billing_year: number;
   amount: number;
   payment_date: Date;
-  payment_method: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'RAAST';
-  status: 'PAID' | 'PENDING' | 'REFUNDED';
+  payment_method: PaymentMethod | null;
+  status: PaymentStatus;
   payer_display_name?: string;
   plan_name?: string;
 }
@@ -52,9 +77,11 @@ function mapPayment(doc: PaymentAggDoc): PaymentDTO {
     sponsorId: doc.payer_type === 'CORPORATE_SPONSOR' ? refId : null,
     planId: doc.plan_id.toHexString(),
     planName: doc.plan_name,
+    billingMonth: Number(doc.billing_month),
+    billingYear: Number(doc.billing_year),
     amount: Number(doc.amount),
     paymentDate: new Date(doc.payment_date).toISOString(),
-    paymentMethod: doc.payment_method,
+    paymentMethod: doc.payment_method ?? null,
     status: doc.status,
   };
 }
@@ -164,11 +191,25 @@ export class MongoPaymentsRepo implements IPaymentsRepo {
       .deleteMany({ payer_type: 'CORPORATE_SPONSOR', payer_ref_id: sponsorOid });
   }
 
-  async listPayments(): Promise<PaymentDTO[]> {
+  async listPayments(filters?: {
+    month?: number;
+    year?: number;
+    status?: string;
+  }): Promise<PaymentDTO[]> {
     const db = await getMongoDb();
+    const match: Record<string, unknown> = {};
+
+    if (filters?.month !== undefined) match.billing_month = filters.month;
+    if (filters?.year !== undefined) match.billing_year = filters.year;
+    if (filters?.status && filters.status !== 'ALL') match.status = filters.status;
+
     const docs = await db
       .collection('payments')
-      .aggregate<PaymentAggDoc>([...PAYMENT_LOOKUP_STAGES, { $sort: { payment_date: -1, _id: -1 } }])
+      .aggregate<PaymentAggDoc>([
+        ...(Object.keys(match).length > 0 ? [{ $match: match }] : []),
+        ...PAYMENT_LOOKUP_STAGES,
+        { $sort: { billing_year: -1, billing_month: -1, _id: -1 } },
+      ])
       .toArray();
     return docs.map(mapPayment);
   }
@@ -209,10 +250,27 @@ export class MongoPaymentsRepo implements IPaymentsRepo {
       );
     }
 
+    const dup = await db.collection('payments').findOne({
+      payer_type: input.payerType,
+      payer_ref_id: entityOid,
+      billing_month: input.billingMonth,
+      billing_year: input.billingYear,
+    });
+    if (dup) {
+      const label = `${MONTH_NAMES[input.billingMonth - 1]} ${input.billingYear}`;
+      throw new AppError(
+        409,
+        'DUPLICATE_BILLING_PERIOD',
+        `A fee record for this payer already exists for ${label} (unique constraint).`
+      );
+    }
+
     const res = await db.collection('payments').insertOne({
       payer_type: input.payerType,
       payer_ref_id: entityOid,
       plan_id: planOid,
+      billing_month: input.billingMonth,
+      billing_year: input.billingYear,
       amount: input.amount,
       payment_date: new Date(),
       payment_method: input.paymentMethod,
@@ -221,26 +279,129 @@ export class MongoPaymentsRepo implements IPaymentsRepo {
     return (await this.getPaymentById(res.insertedId.toHexString()))!;
   }
 
+  async generateMonthlyFees(
+    input: GenerateMonthlyFeesInput
+  ): Promise<GenerateMonthlyFeesResultDTO> {
+    const db = await getMongoDb();
+    const { billingMonth, billingYear } = input;
+    const periodLabel = `${MONTH_NAMES[billingMonth - 1]} ${billingYear}`;
+
+    const activeMembers = await db
+      .collection<{
+        _id: ObjectId;
+        member_profile: { plan_id: ObjectId };
+        staff_member_perk?: { employee_discount_pct?: number } | null;
+      }>('persons')
+      .find({ 'member_profile.membership_status': 'ACTIVE' })
+      .sort({ _id: 1 })
+      .toArray();
+
+    if (activeMembers.length === 0) {
+      throw new AppError(
+        400,
+        'NO_ACTIVE_MEMBERS',
+        'No active members found to generate monthly fees.'
+      );
+    }
+
+    const existingCount = await db.collection('payments').countDocuments({
+      payer_type: 'MEMBER',
+      billing_month: billingMonth,
+      billing_year: billingYear,
+    });
+    if (existingCount > 0) {
+      throw new AppError(
+        409,
+        'DUPLICATE_BILLING_PERIOD',
+        `Monthly fees for ${periodLabel} have already been generated (unique constraint prevents duplicate fees for the same month).`
+      );
+    }
+
+    const plans = await db
+      .collection<{ _id: ObjectId; monthly_fee: number }>('membership_plans')
+      .find()
+      .toArray();
+    const planFeeMap = new Map(plans.map((p) => [p._id.toHexString(), Number(p.monthly_fee)]));
+
+    const now = new Date();
+    const docsToInsert = activeMembers.map((m) => {
+      const baseFee = planFeeMap.get(m.member_profile.plan_id.toHexString()) ?? 0;
+      const discount = m.staff_member_perk?.employee_discount_pct ?? 0;
+      const netFee = Math.max(1, Math.round(baseFee * (1 - discount / 100) * 100) / 100);
+      return {
+        payer_type: 'MEMBER' as const,
+        payer_ref_id: m._id,
+        plan_id: m.member_profile.plan_id,
+        billing_month: billingMonth,
+        billing_year: billingYear,
+        amount: netFee,
+        payment_date: now,
+        payment_method: null,
+        status: 'UNPAID' as const,
+      };
+    });
+
+    const insertRes = await db.collection('payments').insertMany(docsToInsert);
+    const insertedIds = Object.values(insertRes.insertedIds);
+
+    const aggDocs = await db
+      .collection('payments')
+      .aggregate<PaymentAggDoc>([
+        { $match: { _id: { $in: insertedIds } } },
+        ...PAYMENT_LOOKUP_STAGES,
+        { $sort: { _id: 1 } },
+      ])
+      .toArray();
+
+    const payments = aggDocs.map(mapPayment);
+    const totalAmount = payments.reduce((sum, p) => sum + p.amount, 0);
+
+    return {
+      billingMonth,
+      billingYear,
+      generatedCount: payments.length,
+      totalAmount,
+      payments,
+    };
+  }
+
   async updatePayment(id: string, input: UpdatePaymentInput): Promise<PaymentDTO> {
     const db = await getMongoDb();
     const paymentOid = toObjectId(id, 'paymentId');
-    const setFields: Record<string, unknown> = {};
-
-    if (input.status !== undefined) setFields.status = input.status;
-    if (input.paymentMethod !== undefined) setFields.payment_method = input.paymentMethod;
-    if (input.amount !== undefined) setFields.amount = input.amount;
-
-    const res = await db
-      .collection('payments')
-      .updateOne({ _id: paymentOid }, { $set: setFields });
-    if (res.matchedCount === 0) {
+    const existing = await this.getPaymentById(id);
+    if (!existing) {
       throw new AppError(404, 'PAYMENT_NOT_FOUND', `Payment ${id} not found.`);
     }
-    return (await this.getByIdSafe(id))!;
-  }
 
-  private async getByIdSafe(id: string): Promise<PaymentDTO | null> {
-    return this.getPaymentById(id);
+    const nextStatus = input.status ?? existing.status;
+    let nextMethod: PaymentMethod | null =
+      input.paymentMethod !== undefined ? input.paymentMethod : existing.paymentMethod;
+
+    if (nextStatus === 'UNPAID') {
+      nextMethod = null;
+    } else if (nextStatus === 'PAID' && !nextMethod) {
+      throw new AppError(
+        400,
+        'PAYMENT_METHOD_REQUIRED',
+        'Select a payment method (CASH, CARD, BANK_TRANSFER, or RAAST) when marking a payment PAID.'
+      );
+    }
+
+    const setFields: Record<string, unknown> = {
+      status: nextStatus,
+      payment_method: nextMethod,
+    };
+
+    if (input.amount !== undefined) setFields.amount = input.amount;
+    if (nextStatus === 'PAID' && existing.status !== 'PAID') {
+      setFields.payment_date = new Date();
+    }
+
+    await db
+      .collection('payments')
+      .updateOne({ _id: paymentOid }, { $set: setFields });
+
+    return (await this.getPaymentById(id))!;
   }
 
   async deletePayment(id: string): Promise<void> {

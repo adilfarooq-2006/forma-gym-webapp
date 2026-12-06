@@ -190,21 +190,21 @@ VALUES
     (12, 'CORPORATE_SPONSOR', NULL, 3)
 ON CONFLICT (payer_id) DO NOTHING;
 
--- 14. Payments (from BOTH Member and CorporateSponsor payers)
-INSERT INTO payments (payment_id, payer_id, plan_id, amount, payment_date, payment_method, status)
+-- 14. Payments (from BOTH Member and CorporateSponsor payers; months 10 & 11 of 2026)
+INSERT INTO payments (payment_id, payer_id, plan_id, billing_month, billing_year, amount, payment_date, payment_method, status)
 VALUES
-    (1,  3,  4, 18500.00, NOW() - INTERVAL '28 days', 'CARD',          'PAID'),
-    (2,  3,  4, 18500.00, NOW() - INTERVAL '2 days',  'RAAST',         'PAID'),
-    (3,  4,  3, 12000.00, NOW() - INTERVAL '22 days', 'BANK_TRANSFER', 'PAID'),
-    (4,  5,  2, 7500.00,  NOW() - INTERVAL '19 days', 'CASH',          'PAID'),
-    (5,  6,  4, 18500.00, NOW() - INTERVAL '14 days', 'CARD',          'PAID'),
-    (6,  7,  1, 4500.00,  NOW() - INTERVAL '45 days', 'CASH',          'PAID'),
-    (7,  9,  3, 12000.00, NOW() - INTERVAL '7 days',  'RAAST',         'PAID'),
-    (8,  10, 3, 72000.00, NOW() - INTERVAL '10 days', 'BANK_TRANSFER', 'PAID'),
-    (9,  11, 2, 45000.00, NOW() - INTERVAL '5 days',  'BANK_TRANSFER', 'PAID'),
-    (10, 1,  3, 6000.00,  NOW() - INTERVAL '3 days',  'CARD',          'PENDING'),
-    (11, 8,  2, 7500.00,  NOW() - INTERVAL '30 days', 'CARD',          'REFUNDED'),
-    (12, 4,  3, 12000.00, NOW() - INTERVAL '4 days',  'CARD',          'PAID')
+    (1,  3,  4, 10, 2026, 18500.00, NOW() - INTERVAL '38 days', 'CARD',          'PAID'),
+    (2,  3,  4, 11, 2026, 18500.00, NOW() - INTERVAL '8 days',  'RAAST',         'PAID'),
+    (3,  4,  3, 10, 2026, 12000.00, NOW() - INTERVAL '32 days', 'BANK_TRANSFER', 'PAID'),
+    (4,  5,  2, 11, 2026, 7500.00,  NOW() - INTERVAL '19 days', 'CASH',          'PAID'),
+    (5,  6,  4, 11, 2026, 18500.00, NOW() - INTERVAL '14 days', 'CARD',          'PAID'),
+    (6,  7,  1, 10, 2026, 4500.00,  NOW() - INTERVAL '45 days', 'CASH',          'PAID'),
+    (7,  9,  3, 11, 2026, 12000.00, NOW() - INTERVAL '7 days',  'RAAST',         'PAID'),
+    (8,  10, 3, 11, 2026, 72000.00, NOW() - INTERVAL '10 days', 'BANK_TRANSFER', 'PAID'),
+    (9,  11, 2, 11, 2026, 45000.00, NOW() - INTERVAL '5 days',  'BANK_TRANSFER', 'PAID'),
+    (10, 1,  3, 11, 2026, 6000.00,  NOW() - INTERVAL '3 days',  NULL,            'UNPAID'),
+    (11, 8,  2, 10, 2026, 7500.00,  NOW() - INTERVAL '30 days', NULL,            'UNPAID'),
+    (12, 4,  3, 11, 2026, 12000.00, NOW() - INTERVAL '4 days',  'CARD',          'PAID')
 ON CONFLICT (payment_id) DO NOTHING;
 
 -- 15. User Accounts (1:1 with Staff; password = 'Admin@123')

@@ -11,7 +11,6 @@ const links = [
   ["▦", "Classes", "/classes"],
   ["◇", "Plans & lockers", "/plans-lockers"],
   ["＄", "Payments", "/payments"],
-  ["⌘", "Lab queries", "/lab-queries"],
 ] as const;
 
 export default function SidebarNav() {

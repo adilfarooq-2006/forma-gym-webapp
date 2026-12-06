@@ -3,12 +3,35 @@ import { AppError } from '@/lib/errors';
 import type {
   CreatePaymentInput,
   CreateSponsorInput,
+  GenerateMonthlyFeesInput,
   UpdatePaymentInput,
   UpdateSponsorInput,
 } from '@/lib/validators/payment.schema';
-import type { CorporateSponsorDTO, PayerType, PaymentDTO } from '@/types/gym';
+import type {
+  CorporateSponsorDTO,
+  GenerateMonthlyFeesResultDTO,
+  PayerType,
+  PaymentDTO,
+  PaymentMethod,
+  PaymentStatus,
+} from '@/types/gym';
 import type { IPaymentsRepo } from '@/repos/types';
 import { parsePgIntId } from '@/repos/sql/auth.sql.repo';
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 interface SponsorRow {
   sponsor_id: number;
@@ -27,10 +50,12 @@ interface PaymentRow {
   payer_display_name: string;
   plan_id: number;
   plan_name: string;
+  billing_month: number;
+  billing_year: number;
   amount: string | number;
   payment_date: Date | string;
-  payment_method: 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'RAAST';
-  status: 'PAID' | 'PENDING' | 'REFUNDED';
+  payment_method: PaymentMethod | null;
+  status: PaymentStatus;
 }
 
 function mapSponsor(row: SponsorRow): CorporateSponsorDTO {
@@ -53,12 +78,14 @@ function mapPayment(row: PaymentRow): PaymentDTO {
     sponsorId: row.sponsor_id !== null ? String(row.sponsor_id) : null,
     planId: String(row.plan_id),
     planName: row.plan_name,
+    billingMonth: Number(row.billing_month),
+    billingYear: Number(row.billing_year),
     amount: Number(row.amount),
     paymentDate:
       row.payment_date instanceof Date
         ? row.payment_date.toISOString()
         : new Date(row.payment_date).toISOString(),
-    paymentMethod: row.payment_method,
+    paymentMethod: row.payment_method ?? null,
     status: row.status,
   };
 }
@@ -73,6 +100,8 @@ const PAYMENT_SELECT_SQL = `
     COALESCE(p.full_name, cs.company_name) AS payer_display_name,
     pay.plan_id,
     pl.plan_name,
+    pay.billing_month,
+    pay.billing_year,
     pay.amount,
     pay.payment_date,
     pay.payment_method,
@@ -167,9 +196,32 @@ export class SqlPaymentsRepo implements IPaymentsRepo {
     }
   }
 
-  async listPayments(): Promise<PaymentDTO[]> {
+  async listPayments(filters?: {
+    month?: number;
+    year?: number;
+    status?: string;
+  }): Promise<PaymentDTO[]> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+    let idx = 1;
+
+    if (filters?.month !== undefined) {
+      conditions.push(`pay.billing_month = $${idx++}`);
+      params.push(filters.month);
+    }
+    if (filters?.year !== undefined) {
+      conditions.push(`pay.billing_year = $${idx++}`);
+      params.push(filters.year);
+    }
+    if (filters?.status && filters.status !== 'ALL') {
+      conditions.push(`pay.status = $${idx++}`);
+      params.push(filters.status);
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const res = await queryPg<PaymentRow>(
-      `${PAYMENT_SELECT_SQL} ORDER BY pay.payment_date DESC, pay.payment_id DESC`
+      `${PAYMENT_SELECT_SQL} ${where} ORDER BY pay.billing_year DESC, pay.billing_month DESC, pay.payment_id DESC`,
+      params
     );
     return res.rows.map(mapPayment);
   }
@@ -211,43 +263,161 @@ export class SqlPaymentsRepo implements IPaymentsRepo {
       );
     }
 
+    const dup = await queryPg(
+      `SELECT 1 FROM payments WHERE payer_id = $1 AND billing_month = $2 AND billing_year = $3`,
+      [payerRes.rows[0].payer_id, input.billingMonth, input.billingYear]
+    );
+    if ((dup.rowCount ?? 0) > 0) {
+      const label = `${MONTH_NAMES[input.billingMonth - 1]} ${input.billingYear}`;
+      throw new AppError(
+        409,
+        'DUPLICATE_BILLING_PERIOD',
+        `A fee record for this payer already exists for ${label} (unique constraint).`
+      );
+    }
+
     const res = await queryPg<{ payment_id: number }>(
-      `INSERT INTO payments (payer_id, plan_id, amount, payment_method, status)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO payments (payer_id, plan_id, billing_month, billing_year, amount, payment_method, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING payment_id`,
-      [payerRes.rows[0].payer_id, planId, input.amount, input.paymentMethod, input.status]
+      [
+        payerRes.rows[0].payer_id,
+        planId,
+        input.billingMonth,
+        input.billingYear,
+        input.amount,
+        input.paymentMethod,
+        input.status,
+      ]
     );
 
     return (await this.getPaymentById(String(res.rows[0].payment_id)))!;
   }
 
+  async generateMonthlyFees(
+    input: GenerateMonthlyFeesInput
+  ): Promise<GenerateMonthlyFeesResultDTO> {
+    const { billingMonth, billingYear } = input;
+    const periodLabel = `${MONTH_NAMES[billingMonth - 1]} ${billingYear}`;
+
+    const generatedIds = await withPgTransaction(async (client) => {
+      const activeMembersRes = await client.query<{
+        payer_id: number;
+        plan_id: number;
+        monthly_fee: string | number;
+        employee_discount_pct: number | null;
+      }>(
+        `SELECT
+           py.payer_id,
+           m.plan_id,
+           pl.monthly_fee,
+           sm.employee_discount_pct
+         FROM members m
+         JOIN payers py ON py.member_id = m.person_id AND py.payer_type = 'MEMBER'
+         JOIN membership_plans pl ON pl.plan_id = m.plan_id
+         LEFT JOIN staff_members sm ON sm.person_id = m.person_id
+         WHERE m.membership_status = 'ACTIVE'
+         ORDER BY m.person_id ASC`
+      );
+
+      if (activeMembersRes.rows.length === 0) {
+        throw new AppError(
+          400,
+          'NO_ACTIVE_MEMBERS',
+          'No active members found to generate monthly fees.'
+        );
+      }
+
+      const existingCheck = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::INT AS cnt
+         FROM payments pay
+         JOIN payers py ON py.payer_id = pay.payer_id
+         WHERE py.payer_type = 'MEMBER'
+           AND pay.billing_month = $1
+           AND pay.billing_year = $2`,
+        [billingMonth, billingYear]
+      );
+
+      if (existingCheck.rows[0].cnt > 0) {
+        throw new AppError(
+          409,
+          'DUPLICATE_BILLING_PERIOD',
+          `Monthly fees for ${periodLabel} have already been generated (unique constraint prevents duplicate fees for the same month).`
+        );
+      }
+
+      const ids: number[] = [];
+      for (const row of activeMembersRes.rows) {
+        const baseFee = Number(row.monthly_fee);
+        const discount = row.employee_discount_pct ? Number(row.employee_discount_pct) : 0;
+        const netFee = Math.max(1, Math.round(baseFee * (1 - discount / 100) * 100) / 100);
+
+        const inserted = await client.query<{ payment_id: number }>(
+          `INSERT INTO payments (payer_id, plan_id, billing_month, billing_year, amount, payment_method, status)
+           VALUES ($1, $2, $3, $4, $5, NULL, 'UNPAID')
+           RETURNING payment_id`,
+          [row.payer_id, row.plan_id, billingMonth, billingYear, netFee]
+        );
+        ids.push(inserted.rows[0].payment_id);
+      }
+      return ids;
+    });
+
+    const paymentsRes = await queryPg<PaymentRow>(
+      `${PAYMENT_SELECT_SQL} WHERE pay.payment_id = ANY($1::INT[]) ORDER BY pay.payment_id ASC`,
+      [generatedIds]
+    );
+    const payments = paymentsRes.rows.map(mapPayment);
+    const totalAmount = payments.reduce((sum, p) => sum + p.amount, 0);
+
+    return {
+      billingMonth,
+      billingYear,
+      generatedCount: payments.length,
+      totalAmount,
+      payments,
+    };
+  }
+
   async updatePayment(id: string, input: UpdatePaymentInput): Promise<PaymentDTO> {
     const paymentId = parsePgIntId(id, 'paymentId');
-    const sets: string[] = [];
-    const values: unknown[] = [];
-    let idx = 1;
+    const existing = await this.getPaymentById(id);
+    if (!existing) {
+      throw new AppError(404, 'PAYMENT_NOT_FOUND', `Payment ${id} not found.`);
+    }
 
-    if (input.status !== undefined) {
-      sets.push(`status = $${idx++}`);
-      values.push(input.status);
+    const nextStatus = input.status ?? existing.status;
+    let nextMethod: PaymentMethod | null =
+      input.paymentMethod !== undefined ? input.paymentMethod : existing.paymentMethod;
+
+    if (nextStatus === 'UNPAID') {
+      nextMethod = null;
+    } else if (nextStatus === 'PAID' && !nextMethod) {
+      throw new AppError(
+        400,
+        'PAYMENT_METHOD_REQUIRED',
+        'Select a payment method (CASH, CARD, BANK_TRANSFER, or RAAST) when marking a payment PAID.'
+      );
     }
-    if (input.paymentMethod !== undefined) {
-      sets.push(`payment_method = $${idx++}`);
-      values.push(input.paymentMethod);
-    }
+
+    const sets: string[] = [`status = $1`, `payment_method = $2`];
+    const values: unknown[] = [nextStatus, nextMethod];
+    let idx = 3;
+
     if (input.amount !== undefined) {
       sets.push(`amount = $${idx++}`);
       values.push(input.amount);
     }
+    if (nextStatus === 'PAID' && existing.status !== 'PAID') {
+      sets.push(`payment_date = NOW()`);
+    }
 
     values.push(paymentId);
-    const res = await queryPg(
+    await queryPg(
       `UPDATE payments SET ${sets.join(', ')} WHERE payment_id = $${idx}`,
       values
     );
-    if (res.rowCount === 0) {
-      throw new AppError(404, 'PAYMENT_NOT_FOUND', `Payment ${id} not found.`);
-    }
+
     return (await this.getPaymentById(id))!;
   }
 

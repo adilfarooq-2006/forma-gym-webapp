@@ -17,10 +17,6 @@ export default function DashboardLayout({
           <div className="nav-label">WORKSPACE</div>
           <SidebarNav />
           <div className="side-bottom">
-            <div className="nav-label">DATABASE LAB</div>
-            <Link className="nav-item" href="/lab-queries">
-              <span className="nav-icon">⌘</span>Lab Query Console
-            </Link>
             <div className="upgrade">
               <strong>Keep your gym moving</strong>
               <p>Review today’s operations and keep members on track.</p>

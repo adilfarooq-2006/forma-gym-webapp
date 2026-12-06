@@ -184,23 +184,29 @@ ensureCollectionWithValidator('corporate_sponsors', {
 targetDb.corporate_sponsors.createIndex({ company_name: 1 }, { unique: true });
 targetDb.corporate_sponsors.createIndex({ tax_id: 1 }, { unique: true });
 
-// 8. payments (Union U payer_type + payer_ref_id)
+// 8. payments (Union U payer_type + payer_ref_id + unique monthly billing constraint)
 ensureCollectionWithValidator('payments', {
   bsonType: 'object',
-  required: ['payer_type', 'payer_ref_id', 'plan_id', 'amount', 'payment_date', 'payment_method', 'status'],
+  required: ['payer_type', 'payer_ref_id', 'plan_id', 'billing_month', 'billing_year', 'amount', 'payment_date', 'status'],
   properties: {
     payer_type: { enum: ['MEMBER', 'CORPORATE_SPONSOR'] },
     payer_ref_id: { bsonType: 'objectId' },
     plan_id: { bsonType: 'objectId' },
-    amount: { bsonType: 'number', exclusiveMinimum: 0 },
+    billing_month: { bsonType: 'number', minimum: 1, maximum: 12 },
+    billing_year: { bsonType: 'number', minimum: 2000, maximum: 2100 },
+    amount: { bsonType: 'number', minimum: 0, exclusiveMinimum: true },
     payment_date: { bsonType: 'date' },
-    payment_method: { enum: ['CASH', 'CARD', 'BANK_TRANSFER', 'RAAST'] },
-    status: { enum: ['PAID', 'PENDING', 'REFUNDED'] },
+    payment_method: { enum: ['CASH', 'CARD', 'BANK_TRANSFER', 'RAAST', null] },
+    status: { enum: ['PAID', 'UNPAID'] },
   },
 });
 targetDb.payments.createIndex({ payer_ref_id: 1 });
 targetDb.payments.createIndex({ plan_id: 1 });
 targetDb.payments.createIndex({ status: 1 });
+targetDb.payments.createIndex(
+  { payer_type: 1, payer_ref_id: 1, billing_month: 1, billing_year: 1 },
+  { unique: true }
+);
 
 // 9. user_accounts (1:1 Staff authentication)
 ensureCollectionWithValidator('user_accounts', {

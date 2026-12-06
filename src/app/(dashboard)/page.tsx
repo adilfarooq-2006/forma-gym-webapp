@@ -315,9 +315,6 @@ export default function DashboardPage() {
             <Link className="button light" href="/payments">
               Record payment
             </Link>
-            <Link className="button light" href="/lab-queries">
-              Run lab queries
-            </Link>
           </div>
           <p className="muted" style={{ marginTop: 12 }}>
             Changes persist directly to{" "}
