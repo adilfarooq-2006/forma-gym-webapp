@@ -1,4 +1,233 @@
-"use client";import {useState} from "react";import {useDbMode} from "@/context/DbModeContext";
-const sql=[{key:"sql_join_3_tables",title:"Members enrolled in workout classes",prompt:"Retrieve active members enrolled in classes with their plan, class schedule and trainer.",code:"SELECT p.full_name, mp.plan_name, wc.class_name, wc.schedule_day, trainer.full_name AS trainer_name\nFROM persons p JOIN members m ON m.person_id=p.person_id\nJOIN membership_plans mp ON mp.plan_id=m.plan_id\nJOIN class_enrollments ce ON ce.member_id=m.person_id\nJOIN workout_classes wc ON wc.class_id=ce.class_id\nJOIN trainers t ON t.person_id=wc.trainer_id\nJOIN persons trainer ON trainer.person_id=t.person_id\nWHERE m.membership_status='ACTIVE';",rows:[{member:"Ayesha Khan",plan:"Premium",class:"Strength & Conditioning",trainer:"Bilal Ahmed"},{member:"Hassan Ali",plan:"Standard",class:"Yoga Flow",trainer:"Nida Shah"}]},{key:"sql_join_group_agg",title:"Revenue grouped by membership plan",prompt:"Calculate paid revenue, average payment and invoice count for each plan.",code:"SELECT mp.plan_name, SUM(pay.amount) AS total_revenue, AVG(pay.amount) AS average_payment, COUNT(*) AS paid_invoices\nFROM membership_plans mp JOIN payments pay ON pay.plan_id=mp.plan_id\nWHERE pay.status='PAID' GROUP BY mp.plan_name ORDER BY total_revenue DESC;",rows:[{plan:"Premium",revenue:"Rs 425,000",average:"Rs 12,500",invoices:34},{plan:"Standard",revenue:"Rs 280,000",average:"Rs 8,000",invoices:35}]},{key:"sql_subquery",title:"Active members above average payment",prompt:"Find active members whose total paid amount is greater than the average paid transaction.",code:"SELECT p.full_name, SUM(pay.amount) AS total_paid\nFROM persons p JOIN members m ON m.person_id=p.person_id\nJOIN payments pay ON pay.payer_id=m.person_id\nWHERE m.membership_status='ACTIVE' AND pay.status='PAID'\nGROUP BY p.person_id,p.full_name\nHAVING SUM(pay.amount) > (SELECT AVG(amount) FROM payments WHERE status='PAID');",rows:[{member:"Ayesha Khan",total:"Rs 37,500"},{member:"Sara Fatima",total:"Rs 25,000"}]},{key:"sql_set_operator",title:"People who are both staff and members",prompt:"List individuals who belong to both the staff and member sets.",code:"SELECT p.person_id,p.full_name,p.email FROM persons p JOIN members m USING(person_id)\nINTERSECT\nSELECT p.person_id,p.full_name,p.email FROM persons p JOIN staff s USING(person_id);",rows:[{id:"M-002",name:"Hassan Ali",email:"hassan.ali@email.com"}] }];
-const mongo=[{key:"mongo_join_3_collections",title:"Class enrollments with member and trainer",prompt:"Join enrollments to members, classes and trainers.",code:`db.class_enrollments.aggregate([\n {$lookup:{from:"persons",localField:"memberId",foreignField:"_id",as:"member"}},{$unwind:"$member"},\n {$lookup:{from:"workout_classes",localField:"classId",foreignField:"_id",as:"class"}},{$unwind:"$class"},\n {$lookup:{from:"persons",localField:"class.trainerId",foreignField:"_id",as:"trainer"}},{$unwind:"$trainer"},\n {$project:{member:"$member.fullName",class:"$class.className",category:"$class.category",trainer:"$trainer.fullName"}}\n])`,rows:[{member:"Ayesha Khan",class:"Strength & Conditioning",trainer:"Bilal Ahmed"},{member:"Hassan Ali",class:"Yoga Flow",trainer:"Nida Shah"}]},{key:"mongo_multi_stage_agg",title:"Paid revenue by plan and payer type",prompt:"Aggregate total revenue, transactions and average ticket by plan and payer type.",code:`db.payments.aggregate([{$match:{status:"PAID"}},\n {$lookup:{from:"membership_plans",localField:"planId",foreignField:"_id",as:"plan"}},{$unwind:"$plan"},\n {$group:{_id:{plan:"$plan.planName",payerType:"$payerType"},revenue:{$sum:"$amount"},transactions:{$sum:1},average:{$avg:"$amount"}}},\n {$project:{plan:"$_id.plan",payerType:"$_id.payerType",revenue:{$round:["$revenue",2]},transactions:1,average:{$round:["$average",2]}}},{$sort:{revenue:-1}}])`,rows:[{plan:"Premium",payerType:"MEMBER",revenue:"Rs 425,000",transactions:34},{plan:"Corporate",payerType:"CORPORATE_SPONSOR",revenue:"Rs 192,000",transactions:4}]}];
-export default function LabQueriesPage(){const {dbMode}=useDbMode();const [opened,setOpened]=useState<string[]>([]),[results,setResults]=useState<Record<string,boolean>>({});const list=dbMode==="sql"?sql:mongo;return <main className="page"><div className="page-heading"><div><div className="eyebrow">Database lab · {dbMode.toUpperCase()} preview</div><h1>Lab query console</h1><p className="subheading">{dbMode==="sql"?"Part-Ib · Required SQL queries":"Part-VI · Required MongoDB pipelines"}. Results are sample data for preview.</p></div><span className="badge">{list.length} queries</span></div><div style={{display:"grid",gap:14}}>{list.map(q=><article className="card" key={q.key}><div className="card-head"><div><div className="eyebrow">{q.key}</div><h2>{q.title}</h2><p className="subheading">{q.prompt}</p></div><button className="button" onClick={()=>setResults({...results,[q.key]:true})}>Execute preview</button></div><button className="button light" onClick={()=>setOpened(opened.includes(q.key)?opened.filter(k=>k!==q.key):[...opened,q.key])}>{opened.includes(q.key)?"Hide":"Show"} {dbMode==="sql"?"SQL":"MQL"}</button>{opened.includes(q.key)&&<pre style={{overflowX:"auto",background:"#14231d",color:"#d9fa74",padding:16,borderRadius:10,marginTop:12,fontSize:12,lineHeight:1.6}}>{q.code}</pre>}{results[q.key]&&<><div className="muted" style={{marginTop:12}}>Executed in 12 ms · simulated preview</div><div style={{overflowX:"auto",marginTop:8}}><table><thead><tr>{Object.keys(q.rows[0]).map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{q.rows.map((r,i)=><tr key={i}>{Object.values(r).map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div></>}</article>)}</div></main>}
+"use client";
+
+import { useState } from "react";
+import { apiClient } from "@/lib/api-client";
+import { useDbMode } from "@/context/DbModeContext";
+import type { LabQueryResultDTO } from "@/types/gym";
+
+interface QueryDescriptor {
+  key: string;
+  badge: string;
+  title: string;
+  prompt: string;
+}
+
+const SQL_CATALOG: QueryDescriptor[] = [
+  {
+    key: "sql_join_3_tables",
+    badge: "Part-Ib · Join >= 3 Tables",
+    title: "Active Members Enrolled in Workout Classes",
+    prompt:
+      "Retrieve all active members currently enrolled in workout classes, displaying member full name, membership plan name, workout class name, schedule day, and assigned trainer name.",
+  },
+  {
+    key: "sql_join_group_agg",
+    badge: "Part-Ib · Join + GROUP BY + Aggregation",
+    title: "Revenue & Invoice Metrics per Membership Plan",
+    prompt:
+      "Calculate the total revenue collected, average payment amount, and number of paid invoices for each membership plan, sorted by highest total revenue.",
+  },
+  {
+    key: "sql_subquery",
+    badge: "Part-Ib · Subquery",
+    title: "High-Value Active Members Above Average Payment",
+    prompt:
+      "Find all active members whose total paid amount is strictly greater than the average payment amount across all paid transactions.",
+  },
+  {
+    key: "sql_set_operator",
+    badge: "Part-Ib · Set Operator (INTERSECT)",
+    title: "Dual-Role Staff Members (Overlapping O & Multiple Inheritance)",
+    prompt:
+      "List the person_id, full_name, and email of all individuals who are BOTH Gym Staff and Gym Members.",
+  },
+];
+
+const MONGO_CATALOG: QueryDescriptor[] = [
+  {
+    key: "mongo_join_3_collections",
+    badge: "Part-VI · Join >= 3 Collections ($lookup)",
+    title: "Class Enrollments with Member, Class & Trainer Details",
+    prompt:
+      "Retrieve all class enrollments along with the enrolled member's full name, the workout class name and category, and the assigned trainer's name.",
+  },
+  {
+    key: "mongo_multi_stage_agg",
+    badge: "Part-VI · Multi-Stage Aggregation Pipeline",
+    title: "Revenue Breakdown by Membership Plan & Payer Type",
+    prompt:
+      "Compute total collected revenue, transaction count, and average ticket size grouped by Membership Plan and Payer Type (Member vs. Corporate Sponsor) for all PAID payments, sorted by revenue descending.",
+  },
+];
+
+export default function LabQueriesPage() {
+  const { dbMode } = useDbMode();
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [results, setResults] = useState<Record<string, LabQueryResultDTO>>({});
+  const [running, setRunning] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const catalog = dbMode === "sql" ? SQL_CATALOG : MONGO_CATALOG;
+
+  const stateKey = (queryKey: string) => `${dbMode}:${queryKey}`;
+
+  async function executeQuery(queryKey: string) {
+    const sk = stateKey(queryKey);
+    setRunning((prev) => ({ ...prev, [sk]: true }));
+    setErrors((prev) => {
+      const copy = { ...prev };
+      delete copy[sk];
+      return copy;
+    });
+
+    const res = await apiClient<LabQueryResultDTO>(
+      dbMode,
+      `/queries/${queryKey}`
+    );
+    setRunning((prev) => ({ ...prev, [sk]: false }));
+
+    if (res.success && res.data) {
+      setResults((prev) => ({ ...prev, [sk]: res.data! }));
+      setOpened((prev) => ({ ...prev, [sk]: true }));
+    } else {
+      setErrors((prev) => ({
+        ...prev,
+        [sk]: res.error?.message || "Failed to execute query.",
+      }));
+    }
+  }
+
+  async function executeAll() {
+    await Promise.all(catalog.map((q) => executeQuery(q.key)));
+  }
+
+  function formatCell(val: unknown): string {
+    if (val === null || val === undefined) return "—";
+    if (typeof val === "object") return JSON.stringify(val);
+    return String(val);
+  }
+
+  return (
+    <main className="page">
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">
+            Database lab · {dbMode === "sql" ? "PostgreSQL (Part-Ib)" : "MongoDB (Part-VI)"}
+          </div>
+          <h1>Lab query console</h1>
+          <p className="subheading">
+            {dbMode === "sql"
+              ? "Execute live Part-Ib SQL queries directly against PostgreSQL 16."
+              : "Execute live Part-VI MQL aggregation pipelines directly against MongoDB 8."}
+          </p>
+        </div>
+        <button className="button" onClick={() => void executeAll()}>
+          ▶ Execute all ({catalog.length})
+        </button>
+      </div>
+
+      <div style={{ display: "grid", gap: 14 }}>
+        {catalog.map((q) => {
+          const sk = stateKey(q.key);
+          const res = results[sk];
+          const isRunning = Boolean(running[sk]);
+          const err = errors[sk];
+          const showCode = Boolean(opened[sk]);
+
+          return (
+            <article className="card" key={q.key}>
+              <div className="card-head">
+                <div>
+                  <div className="eyebrow">{q.badge}</div>
+                  <h2>{res?.title || q.title}</h2>
+                  <p className="subheading">{res?.englishPrompt || q.prompt}</p>
+                </div>
+                <button
+                  className="button"
+                  onClick={() => void executeQuery(q.key)}
+                  disabled={isRunning}
+                >
+                  {isRunning ? "Running…" : "Execute live"}
+                </button>
+              </div>
+
+              {err && (
+                <div className="alert-error" role="alert">
+                  <span>{err}</span>
+                </div>
+              )}
+
+              {res && (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
+                  <span className={`badge ${dbMode === "sql" ? "sql" : "mongo"}`}>
+                    {res.rows.length} row(s)
+                  </span>
+                  <span className="muted">
+                    Executed live in {res.executionMs} ms
+                  </span>
+                  <button
+                    className="button light"
+                    style={{ marginLeft: "auto" }}
+                    onClick={() =>
+                      setOpened((prev) => ({
+                        ...prev,
+                        [sk]: !prev[sk],
+                      }))
+                    }
+                  >
+                    {showCode ? "Hide" : "Show"} {dbMode === "sql" ? "SQL" : "MQL"}
+                  </button>
+                </div>
+              )}
+
+              {showCode && res && (
+                <pre
+                  style={{
+                    overflowX: "auto",
+                    background: "#14231d",
+                    color: "#d9fa74",
+                    padding: 16,
+                    borderRadius: 10,
+                    marginTop: 8,
+                    marginBottom: 12,
+                    fontSize: 12,
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {res.rawQuery}
+                </pre>
+              )}
+
+              {res && res.rows.length > 0 && (
+                <div style={{ overflowX: "auto", marginTop: 8 }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        {Object.keys(res.rows[0]).map((k) => (
+                          <th key={k}>{k}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {res.rows.map((row, idx) => (
+                        <tr key={idx}>
+                          {Object.values(row).map((v, j) => (
+                            <td key={j}>{formatCell(v)}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {res && res.rows.length === 0 && (
+                <p className="muted">Query executed successfully and returned 0 rows.</p>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
