@@ -1,0 +1,622 @@
+{
+  "membership_plans": [
+    {
+      "_id": { "$oid": "660000000000000000000101" },
+      "plan_name": "Basic Monthly",
+      "duration_months": 1,
+      "monthly_fee": 4500,
+      "includes_classes": false,
+      "description": "Full gym floor & locker room access"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000102" },
+      "plan_name": "Pro Strength",
+      "duration_months": 3,
+      "monthly_fee": 7500,
+      "includes_classes": true,
+      "description": "Gym floor, strength coaching & group classes"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000103" },
+      "plan_name": "Elite All-Access",
+      "duration_months": 6,
+      "monthly_fee": 12000,
+      "includes_classes": true,
+      "description": "All classes, sauna, nutrition consult & priority booking"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000104" },
+      "plan_name": "Annual VIP",
+      "duration_months": 12,
+      "monthly_fee": 18500,
+      "includes_classes": true,
+      "description": "VIP lounge, dedicated trainer check-ins & complimentary locker"
+    }
+  ],
+  "persons": [
+    {
+      "_id": { "$oid": "660000000000000000000201" },
+      "full_name": "Adil Farooq",
+      "email": "adil.farooq@formagym.pk",
+      "cnic": "35202-1100001-1",
+      "date_of_birth": "1995-04-12",
+      "phones": ["+92-300-1110001", "+92-321-1110002"],
+      "staff_profile": {
+        "hire_date": "2022-01-15",
+        "base_salary": 165000,
+        "staff_role": "FACILITY_MANAGER",
+        "subtype_details": {
+          "managed_zone": "Main Flagship & VIP Wing",
+          "budget_limit": 2500000
+        }
+      },
+      "created_at": { "$date": "2025-01-01T09:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000202" },
+      "full_name": "Hamza Tariq",
+      "email": "hamza.tariq@formagym.pk",
+      "cnic": "35202-2200002-3",
+      "date_of_birth": "1993-08-21",
+      "phones": ["+92-301-2220001", "+92-333-2220002"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000103" },
+        "join_date": "2024-01-10",
+        "membership_status": "ACTIVE"
+      },
+      "staff_profile": {
+        "hire_date": "2022-06-01",
+        "base_salary": 95000,
+        "staff_role": "TRAINER",
+        "subtype_details": {
+          "specialization": "Powerlifting & Hypertrophy",
+          "hourly_rate": 3500
+        },
+        "certifications": [
+          { "name": "NSCA Certified Strength & Conditioning Specialist (CSCS)", "issued_year": 2020 },
+          { "name": "Precision Nutrition Level 1", "issued_year": 2022 }
+        ]
+      },
+      "staff_member_perk": {
+        "employee_discount_pct": 50,
+        "approved_by_manager_id": { "$oid": "660000000000000000000201" }
+      },
+      "created_at": { "$date": "2025-01-01T09:05:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000203" },
+      "full_name": "Sana Malik",
+      "email": "sana.malik@formagym.pk",
+      "cnic": "35202-3300003-2",
+      "date_of_birth": "1996-11-05",
+      "phones": ["+92-302-3330001"],
+      "staff_profile": {
+        "hire_date": "2023-03-10",
+        "base_salary": 90000,
+        "staff_role": "TRAINER",
+        "subtype_details": {
+          "specialization": "HIIT & Vinyasa Mobility",
+          "hourly_rate": 3200
+        },
+        "certifications": [
+          { "name": "ACE Certified Personal Trainer", "issued_year": 2021 },
+          { "name": "RYT-200 Yoga Alliance Instructor", "issued_year": 2023 }
+        ]
+      },
+      "created_at": { "$date": "2025-01-01T09:10:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000204" },
+      "full_name": "Ayesha Siddiqui",
+      "email": "ayesha.s@formagym.pk",
+      "cnic": "35202-4400004-4",
+      "date_of_birth": "1998-02-14",
+      "phones": ["+92-303-4440001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000102" },
+        "join_date": "2024-03-05",
+        "membership_status": "ACTIVE"
+      },
+      "staff_profile": {
+        "hire_date": "2023-09-01",
+        "base_salary": 55000,
+        "staff_role": "RECEPTIONIST",
+        "subtype_details": {
+          "shift_timing": "MORNING",
+          "desk_number": "DESK-01"
+        }
+      },
+      "staff_member_perk": {
+        "employee_discount_pct": 35,
+        "approved_by_manager_id": { "$oid": "660000000000000000000201" }
+      },
+      "created_at": { "$date": "2025-01-01T09:15:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000205" },
+      "full_name": "Bilal Qureshi",
+      "email": "bilal.q@formagym.pk",
+      "cnic": "35202-5500005-5",
+      "date_of_birth": "1997-06-30",
+      "phones": ["+92-304-5550001"],
+      "staff_profile": {
+        "hire_date": "2024-02-15",
+        "base_salary": 52000,
+        "staff_role": "RECEPTIONIST",
+        "subtype_details": {
+          "shift_timing": "EVENING",
+          "desk_number": "DESK-02"
+        }
+      },
+      "created_at": { "$date": "2025-01-01T09:20:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000206" },
+      "full_name": "Zainab Raza",
+      "email": "zainab.raza@gmail.com",
+      "cnic": "35202-6600006-6",
+      "date_of_birth": "1999-09-18",
+      "phones": ["+92-305-6660001", "+92-345-6660002"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000104" },
+        "join_date": "2024-05-12",
+        "membership_status": "ACTIVE"
+      },
+      "created_at": { "$date": "2025-01-02T10:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000207" },
+      "full_name": "Usman Ghani",
+      "email": "usman.ghani@gmail.com",
+      "cnic": "35202-7700007-7",
+      "date_of_birth": "1994-01-25",
+      "phones": ["+92-306-7770001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000103" },
+        "join_date": "2024-06-20",
+        "membership_status": "ACTIVE"
+      },
+      "created_at": { "$date": "2025-01-03T10:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000208" },
+      "full_name": "Hira Noor",
+      "email": "hira.noor@gmail.com",
+      "cnic": "35202-8800008-8",
+      "date_of_birth": "2001-03-09",
+      "phones": ["+92-307-8880001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000102" },
+        "join_date": "2024-08-01",
+        "membership_status": "ACTIVE"
+      },
+      "created_at": { "$date": "2025-01-04T10:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000209" },
+      "full_name": "Daniyal Sheikh",
+      "email": "daniyal.s@gmail.com",
+      "cnic": "35202-9900009-9",
+      "date_of_birth": "1992-12-03",
+      "phones": ["+92-308-9990001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000104" },
+        "join_date": "2024-09-14",
+        "membership_status": "ACTIVE"
+      },
+      "created_at": { "$date": "2025-01-05T10:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000210" },
+      "full_name": "Fatima Javed",
+      "email": "fatima.javed@gmail.com",
+      "cnic": "35201-1010010-2",
+      "date_of_birth": "2000-07-19",
+      "phones": ["+92-309-1010001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000101" },
+        "join_date": "2024-11-01",
+        "membership_status": "EXPIRED"
+      },
+      "created_at": { "$date": "2025-01-06T10:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000211" },
+      "full_name": "Omer Farhan",
+      "email": "omer.farhan@gmail.com",
+      "cnic": "35201-2020011-3",
+      "date_of_birth": "1991-05-27",
+      "phones": ["+92-310-1120001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000102" },
+        "join_date": "2025-01-15",
+        "membership_status": "FROZEN"
+      },
+      "created_at": { "$date": "2025-01-15T10:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000212" },
+      "full_name": "Mariam Kamran",
+      "email": "mariam.kamran@gmail.com",
+      "cnic": "35201-3030012-4",
+      "date_of_birth": "1998-10-11",
+      "phones": ["+92-311-1230001"],
+      "member_profile": {
+        "plan_id": { "$oid": "660000000000000000000103" },
+        "join_date": "2025-02-20",
+        "membership_status": "ACTIVE"
+      },
+      "created_at": { "$date": "2025-02-20T10:00:00.000Z" }
+    }
+  ],
+  "lockers": [
+    {
+      "_id": { "$oid": "660000000000000000000301" },
+      "locker_number": "M-101",
+      "zone": "MENS",
+      "monthly_rent": 800,
+      "assigned_member_id": { "$oid": "660000000000000000000207" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000302" },
+      "locker_number": "M-102",
+      "zone": "MENS",
+      "monthly_rent": 800,
+      "assigned_member_id": null
+    },
+    {
+      "_id": { "$oid": "660000000000000000000303" },
+      "locker_number": "W-201",
+      "zone": "WOMENS",
+      "monthly_rent": 800,
+      "assigned_member_id": { "$oid": "660000000000000000000206" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000304" },
+      "locker_number": "W-202",
+      "zone": "WOMENS",
+      "monthly_rent": 800,
+      "assigned_member_id": { "$oid": "660000000000000000000208" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000305" },
+      "locker_number": "V-001",
+      "zone": "VIP",
+      "monthly_rent": 1500,
+      "assigned_member_id": { "$oid": "660000000000000000000209" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000306" },
+      "locker_number": "V-002",
+      "zone": "VIP",
+      "monthly_rent": 1500,
+      "assigned_member_id": { "$oid": "660000000000000000000202" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000307" },
+      "locker_number": "V-003",
+      "zone": "VIP",
+      "monthly_rent": 1500,
+      "assigned_member_id": null
+    },
+    {
+      "_id": { "$oid": "660000000000000000000308" },
+      "locker_number": "M-103",
+      "zone": "MENS",
+      "monthly_rent": 800,
+      "assigned_member_id": null
+    }
+  ],
+  "attendance_logs": [
+    {
+      "_id": { "$oid": "660000000000000000000401" },
+      "member_id": { "$oid": "660000000000000000000206" },
+      "check_in_time": { "$date": "2026-12-04T08:00:00.000Z" },
+      "check_out_time": { "$date": "2026-12-04T10:00:00.000Z" },
+      "entry_method": "BIOMETRIC"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000402" },
+      "member_id": { "$oid": "660000000000000000000207" },
+      "check_in_time": { "$date": "2026-12-05T07:30:00.000Z" },
+      "check_out_time": { "$date": "2026-12-05T09:30:00.000Z" },
+      "entry_method": "RFID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000403" },
+      "member_id": { "$oid": "660000000000000000000209" },
+      "check_in_time": { "$date": "2026-12-05T16:00:00.000Z" },
+      "check_out_time": { "$date": "2026-12-05T18:00:00.000Z" },
+      "entry_method": "BIOMETRIC"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000404" },
+      "member_id": { "$oid": "660000000000000000000206" },
+      "check_in_time": { "$date": "2026-12-06T05:30:00.000Z" },
+      "check_out_time": null,
+      "entry_method": "BIOMETRIC"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000405" },
+      "member_id": { "$oid": "660000000000000000000207" },
+      "check_in_time": { "$date": "2026-12-06T06:15:00.000Z" },
+      "check_out_time": null,
+      "entry_method": "RFID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000406" },
+      "member_id": { "$oid": "660000000000000000000202" },
+      "check_in_time": { "$date": "2026-12-06T03:30:00.000Z" },
+      "check_out_time": { "$date": "2026-12-06T05:00:00.000Z" },
+      "entry_method": "MANUAL"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000407" },
+      "member_id": { "$oid": "660000000000000000000208" },
+      "check_in_time": { "$date": "2026-12-06T07:00:00.000Z" },
+      "check_out_time": null,
+      "entry_method": "RFID"
+    }
+  ],
+  "workout_classes": [
+    {
+      "_id": { "$oid": "660000000000000000000501" },
+      "class_name": "Barbell Foundations",
+      "category": "STRENGTH",
+      "trainer_id": { "$oid": "660000000000000000000202" },
+      "schedule_day": "Monday",
+      "start_time": "18:00",
+      "max_capacity": 16
+    },
+    {
+      "_id": { "$oid": "660000000000000000000502" },
+      "class_name": "Hypertrophy Lab",
+      "category": "STRENGTH",
+      "trainer_id": { "$oid": "660000000000000000000202" },
+      "schedule_day": "Wednesday",
+      "start_time": "19:30",
+      "max_capacity": 14
+    },
+    {
+      "_id": { "$oid": "660000000000000000000503" },
+      "class_name": "Metcon Burn 45",
+      "category": "HIIT",
+      "trainer_id": { "$oid": "660000000000000000000203" },
+      "schedule_day": "Tuesday",
+      "start_time": "07:30",
+      "max_capacity": 20
+    },
+    {
+      "_id": { "$oid": "660000000000000000000504" },
+      "class_name": "Sunrise Vinyasa",
+      "category": "YOGA",
+      "trainer_id": { "$oid": "660000000000000000000203" },
+      "schedule_day": "Saturday",
+      "start_time": "09:00",
+      "max_capacity": 18
+    }
+  ],
+  "class_enrollments": [
+    {
+      "_id": { "$oid": "660000000000000000000601" },
+      "member_id": { "$oid": "660000000000000000000206" },
+      "class_id": { "$oid": "660000000000000000000501" },
+      "enrolled_at": { "$date": "2026-11-16T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000602" },
+      "member_id": { "$oid": "660000000000000000000206" },
+      "class_id": { "$oid": "660000000000000000000504" },
+      "enrolled_at": { "$date": "2026-11-21T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000603" },
+      "member_id": { "$oid": "660000000000000000000207" },
+      "class_id": { "$oid": "660000000000000000000501" },
+      "enrolled_at": { "$date": "2026-11-18T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000604" },
+      "member_id": { "$oid": "660000000000000000000207" },
+      "class_id": { "$oid": "660000000000000000000502" },
+      "enrolled_at": { "$date": "2026-11-26T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000605" },
+      "member_id": { "$oid": "660000000000000000000208" },
+      "class_id": { "$oid": "660000000000000000000503" },
+      "enrolled_at": { "$date": "2026-11-24T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000606" },
+      "member_id": { "$oid": "660000000000000000000209" },
+      "class_id": { "$oid": "660000000000000000000502" },
+      "enrolled_at": { "$date": "2026-11-28T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000607" },
+      "member_id": { "$oid": "660000000000000000000212" },
+      "class_id": { "$oid": "660000000000000000000503" },
+      "enrolled_at": { "$date": "2026-12-01T10:00:00.000Z" },
+      "status": "ENROLLED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000608" },
+      "member_id": { "$oid": "660000000000000000000202" },
+      "class_id": { "$oid": "660000000000000000000501" },
+      "enrolled_at": { "$date": "2026-11-11T10:00:00.000Z" },
+      "status": "COMPLETED"
+    }
+  ],
+  "corporate_sponsors": [
+    {
+      "_id": { "$oid": "660000000000000000000701" },
+      "company_name": "Systems Pulse Tech Ltd",
+      "contact_email": "hr@systemspulse.pk",
+      "contact_phone": "+92-42-35761200",
+      "tax_id": "NTN-7748201-4"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000702" },
+      "company_name": "Crescent FinTech Pvt",
+      "contact_email": "wellness@crescent.pk",
+      "contact_phone": "+92-42-35892310",
+      "tax_id": "NTN-8829104-9"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000703" },
+      "company_name": "Atlas Logistics Corp",
+      "contact_email": "benefits@atlaslog.pk",
+      "contact_phone": "+92-42-35114400",
+      "tax_id": "NTN-9931042-1"
+    }
+  ],
+  "payments": [
+    {
+      "_id": { "$oid": "660000000000000000000801" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000206" },
+      "plan_id": { "$oid": "660000000000000000000104" },
+      "amount": 18500,
+      "payment_date": { "$date": "2026-11-08T10:00:00.000Z" },
+      "payment_method": "CARD",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000802" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000206" },
+      "plan_id": { "$oid": "660000000000000000000104" },
+      "amount": 18500,
+      "payment_date": { "$date": "2026-12-04T10:00:00.000Z" },
+      "payment_method": "RAAST",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000803" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000207" },
+      "plan_id": { "$oid": "660000000000000000000103" },
+      "amount": 12000,
+      "payment_date": { "$date": "2026-11-14T10:00:00.000Z" },
+      "payment_method": "BANK_TRANSFER",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000804" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000208" },
+      "plan_id": { "$oid": "660000000000000000000102" },
+      "amount": 7500,
+      "payment_date": { "$date": "2026-11-17T10:00:00.000Z" },
+      "payment_method": "CASH",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000805" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000209" },
+      "plan_id": { "$oid": "660000000000000000000104" },
+      "amount": 18500,
+      "payment_date": { "$date": "2026-11-22T10:00:00.000Z" },
+      "payment_method": "CARD",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000806" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000210" },
+      "plan_id": { "$oid": "660000000000000000000101" },
+      "amount": 4500,
+      "payment_date": { "$date": "2026-10-22T10:00:00.000Z" },
+      "payment_method": "CASH",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000807" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000212" },
+      "plan_id": { "$oid": "660000000000000000000103" },
+      "amount": 12000,
+      "payment_date": { "$date": "2026-11-29T10:00:00.000Z" },
+      "payment_method": "RAAST",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000808" },
+      "payer_type": "CORPORATE_SPONSOR",
+      "payer_ref_id": { "$oid": "660000000000000000000701" },
+      "plan_id": { "$oid": "660000000000000000000103" },
+      "amount": 72000,
+      "payment_date": { "$date": "2026-11-26T10:00:00.000Z" },
+      "payment_method": "BANK_TRANSFER",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000809" },
+      "payer_type": "CORPORATE_SPONSOR",
+      "payer_ref_id": { "$oid": "660000000000000000000702" },
+      "plan_id": { "$oid": "660000000000000000000102" },
+      "amount": 45000,
+      "payment_date": { "$date": "2026-12-01T10:00:00.000Z" },
+      "payment_method": "BANK_TRANSFER",
+      "status": "PAID"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000810" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000202" },
+      "plan_id": { "$oid": "660000000000000000000103" },
+      "amount": 6000,
+      "payment_date": { "$date": "2026-12-03T10:00:00.000Z" },
+      "payment_method": "CARD",
+      "status": "PENDING"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000811" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000211" },
+      "plan_id": { "$oid": "660000000000000000000102" },
+      "amount": 7500,
+      "payment_date": { "$date": "2026-11-06T10:00:00.000Z" },
+      "payment_method": "CARD",
+      "status": "REFUNDED"
+    },
+    {
+      "_id": { "$oid": "660000000000000000000812" },
+      "payer_type": "MEMBER",
+      "payer_ref_id": { "$oid": "660000000000000000000207" },
+      "plan_id": { "$oid": "660000000000000000000103" },
+      "amount": 12000,
+      "payment_date": { "$date": "2026-12-02T10:00:00.000Z" },
+      "payment_method": "CARD",
+      "status": "PAID"
+    }
+  ],
+  "user_accounts": [
+    {
+      "_id": { "$oid": "660000000000000000000901" },
+      "person_id": { "$oid": "660000000000000000000201" },
+      "username": "admin",
+      "password_hash": "$2b$10$bSf5QhF1MbQylw1DOSQseOj7LhhnNaDuSFrT81.3nO9cZlnQl88Q2",
+      "role": "ADMIN",
+      "is_active": true,
+      "created_at": { "$date": "2025-01-01T09:00:00.000Z" }
+    },
+    {
+      "_id": { "$oid": "660000000000000000000902" },
+      "person_id": { "$oid": "660000000000000000000204" },
+      "username": "reception",
+      "password_hash": "$2b$10$bSf5QhF1MbQylw1DOSQseOj7LhhnNaDuSFrT81.3nO9cZlnQl88Q2",
+      "role": "RECEPTIONIST",
+      "is_active": true,
+      "created_at": { "$date": "2025-01-01T09:15:00.000Z" }
+    }
+  ]
+}
