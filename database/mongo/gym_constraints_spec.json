@@ -1,0 +1,165 @@
+{
+  "database": "gym_nosql",
+  "standard": "CSC371 Part-II MongoDB Schema & Constraints Specification",
+  "collections": {
+    "persons": {
+      "description": "Superclass Person with embedded multi-valued phones and optional Overlapping (O) member_profile, Disjoint (d) staff_profile, and Multiple Inheritance staff_member_perk.",
+      "fields": {
+        "_id": {
+          "type": "ObjectId",
+          "constraints": { "required": true, "primaryKey": true }
+        },
+        "full_name": {
+          "type": "string",
+          "constraints": { "required": true, "minLength": 2, "maxLength": 120 }
+        },
+        "email": {
+          "type": "string",
+          "constraints": { "required": true, "unique": true, "maxLength": 150, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }
+        },
+        "cnic": {
+          "type": "string",
+          "constraints": { "required": true, "unique": true, "maxLength": 15, "pattern": "^\\d{5}-\\d{7}-\\d$" }
+        },
+        "date_of_birth": {
+          "type": "string",
+          "constraints": { "required": true, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+        },
+        "phones": {
+          "type": "array<string>",
+          "constraints": { "required": true, "minItems": 1, "itemMaxLength": 20 }
+        },
+        "member_profile": {
+          "type": "object (optional)",
+          "fields": {
+            "plan_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "membership_plans._id" } },
+            "join_date": { "type": "string", "constraints": { "required": true, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } },
+            "membership_status": { "type": "string", "constraints": { "required": true, "enum": ["ACTIVE", "EXPIRED", "FROZEN"] } }
+          }
+        },
+        "staff_profile": {
+          "type": "object (optional)",
+          "fields": {
+            "hire_date": { "type": "string", "constraints": { "required": true, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } },
+            "base_salary": { "type": "number", "constraints": { "required": true, "minValue": 1 } },
+            "staff_role": { "type": "string", "constraints": { "required": true, "enum": ["TRAINER", "RECEPTIONIST", "FACILITY_MANAGER"] } },
+            "subtype_details": {
+              "type": "object (Disjoint d — fields depend on staff_role)",
+              "constraints": {
+                "TRAINER": "specialization (string, required), hourly_rate (number >= 0, required)",
+                "RECEPTIONIST": "shift_timing (enum: MORNING|EVENING|NIGHT, required), desk_number (string <= 10, required)",
+                "FACILITY_MANAGER": "managed_zone (string <= 60, required), budget_limit (number >= 0, required)"
+              }
+            },
+            "certifications": {
+              "type": "array<object> (Trainer multi-valued)",
+              "fields": {
+                "name": { "type": "string", "constraints": { "required": true, "maxLength": 100 } },
+                "issued_year": { "type": "int", "constraints": { "required": true, "minValue": 1990, "maxValue": 2030 } }
+              }
+            }
+          }
+        },
+        "staff_member_perk": {
+          "type": "object (optional — Multiple Inheritance when both member_profile and staff_profile exist)",
+          "fields": {
+            "employee_discount_pct": { "type": "int", "constraints": { "required": true, "minValue": 0, "maxValue": 100 } },
+            "approved_by_manager_id": { "type": "ObjectId|null", "constraints": { "ref": "persons._id" } }
+          }
+        },
+        "created_at": {
+          "type": "date",
+          "constraints": { "required": true }
+        }
+      }
+    },
+    "membership_plans": {
+      "description": "Subscription tiers referenced by member_profile.plan_id and payments.plan_id.",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "plan_name": { "type": "string", "constraints": { "required": true, "unique": true, "maxLength": 80 } },
+        "duration_months": { "type": "int", "constraints": { "required": true, "minValue": 1 } },
+        "monthly_fee": { "type": "number", "constraints": { "required": true, "minValue": 0 } },
+        "includes_classes": { "type": "bool", "constraints": { "required": true } },
+        "description": { "type": "string", "constraints": { "required": false, "maxLength": 500 } }
+      }
+    },
+    "lockers": {
+      "description": "Gym lockers with partial 1:1 assignment enforced via partial unique index on assigned_member_id.",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "locker_number": { "type": "string", "constraints": { "required": true, "unique": true, "maxLength": 15 } },
+        "zone": { "type": "string", "constraints": { "required": true, "enum": ["MENS", "WOMENS", "VIP"] } },
+        "monthly_rent": { "type": "number", "constraints": { "required": true, "minValue": 0 } },
+        "assigned_member_id": { "type": "ObjectId|null", "constraints": { "unique": true, "partialUniqueOn": "objectId", "ref": "persons._id" } }
+      }
+    },
+    "attendance_logs": {
+      "description": "Member check-in and check-out events (Total participation with Member).",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "member_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "persons._id" } },
+        "check_in_time": { "type": "date", "constraints": { "required": true } },
+        "check_out_time": { "type": "date|null", "constraints": { "required": false } },
+        "entry_method": { "type": "string", "constraints": { "required": true, "enum": ["RFID", "BIOMETRIC", "MANUAL"] } }
+      }
+    },
+    "workout_classes": {
+      "description": "Scheduled group workout classes led by a Trainer.",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "class_name": { "type": "string", "constraints": { "required": true, "maxLength": 100 } },
+        "category": { "type": "string", "constraints": { "required": true, "enum": ["STRENGTH", "CARDIO", "HIIT", "YOGA"] } },
+        "trainer_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "persons._id" } },
+        "schedule_day": { "type": "string", "constraints": { "required": true, "maxLength": 15 } },
+        "start_time": { "type": "string", "constraints": { "required": true, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" } },
+        "max_capacity": { "type": "int", "constraints": { "required": true, "minValue": 1 } }
+      }
+    },
+    "class_enrollments": {
+      "description": "M:N junction collection between members and workout_classes with compound unique index (member_id, class_id).",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "member_id": { "type": "ObjectId", "constraints": { "required": true, "compoundUniqueWith": "class_id", "ref": "persons._id" } },
+        "class_id": { "type": "ObjectId", "constraints": { "required": true, "compoundUniqueWith": "member_id", "ref": "workout_classes._id" } },
+        "enrolled_at": { "type": "date", "constraints": { "required": true } },
+        "status": { "type": "string", "constraints": { "required": true, "enum": ["ENROLLED", "COMPLETED", "DROPPED"] } }
+      }
+    },
+    "corporate_sponsors": {
+      "description": "Corporate partner organizations participating in Union (U) Payer.",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "company_name": { "type": "string", "constraints": { "required": true, "unique": true, "maxLength": 120 } },
+        "contact_email": { "type": "string", "constraints": { "required": true, "maxLength": 150 } },
+        "contact_phone": { "type": "string", "constraints": { "required": true, "maxLength": 20 } },
+        "tax_id": { "type": "string", "constraints": { "required": true, "unique": true, "maxLength": 30 } }
+      }
+    },
+    "payments": {
+      "description": "Payment ledger supporting Union (U) Payer via payer_type + payer_ref_id referencing either persons or corporate_sponsors.",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "payer_type": { "type": "string", "constraints": { "required": true, "enum": ["MEMBER", "CORPORATE_SPONSOR"] } },
+        "payer_ref_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "persons._id | corporate_sponsors._id" } },
+        "plan_id": { "type": "ObjectId", "constraints": { "required": true, "ref": "membership_plans._id" } },
+        "amount": { "type": "number", "constraints": { "required": true, "minValue": 0.01 } },
+        "payment_date": { "type": "date", "constraints": { "required": true } },
+        "payment_method": { "type": "string", "constraints": { "required": true, "enum": ["CASH", "CARD", "BANK_TRANSFER", "RAAST"] } },
+        "status": { "type": "string", "constraints": { "required": true, "enum": ["PAID", "PENDING", "REFUNDED"] } }
+      }
+    },
+    "user_accounts": {
+      "description": "1:1 Staff authentication accounts for JWT login.",
+      "fields": {
+        "_id": { "type": "ObjectId", "constraints": { "required": true, "primaryKey": true } },
+        "person_id": { "type": "ObjectId", "constraints": { "required": true, "unique": true, "ref": "persons._id" } },
+        "username": { "type": "string", "constraints": { "required": true, "unique": true, "maxLength": 80 } },
+        "password_hash": { "type": "string", "constraints": { "required": true, "maxLength": 255 } },
+        "role": { "type": "string", "constraints": { "required": true, "enum": ["ADMIN", "FACILITY_MANAGER", "RECEPTIONIST", "TRAINER"] } },
+        "is_active": { "type": "bool", "constraints": { "required": true } },
+        "created_at": { "type": "date", "constraints": { "required": true } }
+      }
+    }
+  }
+}

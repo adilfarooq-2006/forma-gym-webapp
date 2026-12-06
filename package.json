@@ -6,16 +6,26 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:sql:init": "docker exec -i gym_postgres psql -U gym_admin -d gym_db < database/sql/01_schema_bcnf.sql && docker exec -i gym_postgres psql -U gym_admin -d gym_db < database/sql/02_seed_data.sql",
+    "db:mongo:init": "docker exec -i gym_mongo mongosh \"mongodb://gym_admin:gym_pass@localhost:27017/gym_nosql?authSource=admin\" < database/mongo/01_init_validators.js",
+    "db:mongo:seed": "node database/mongo/seed.mjs"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.3.0",
+    "mongodb": "^7.10.0",
     "next": "16.5.0",
+    "pg": "^8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
